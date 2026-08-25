@@ -8,6 +8,7 @@
 - [[Errors and Limits]]
 - [[Security Checklist]]
 - [[Agent Integration Prompt]]
+- [[Ringleader AI Agent]]
 
 ---
 
