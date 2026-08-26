@@ -148,6 +148,71 @@ type Ticket = {
 const result = await ringleader<Ticket[]>("/v1/tickets?status=open&limit=50");
 ```
 
+## Create a custom Discord command
+
+```ts
+type ExternalCommand = {
+  id: string;
+  name: string;
+  discordCommandId: string | null;
+};
+
+await ringleader<ExternalCommand>("/v1/commands", {
+  method: "POST",
+  body: JSON.stringify({
+    name: "meet",
+    description: "Book a meeting with the team",
+    permission: "admin",
+    fields: [
+      { name: "when", type: "text", required: true },
+      { name: "who", type: "user", required: true },
+      { name: "minutes", type: "number", min: 5, max: 480 },
+    ],
+  }),
+});
+```
+
+## Poll and reply to custom commands
+
+Store `nextSince` and `nextAfter` durably. Because `since` is inclusive, de-duplicate by interaction ID before running local work.
+
+```ts
+type ExternalInteraction = {
+  id: string;
+  commandName: string;
+  values: Record<string, string | number | null>;
+  user: { id: string; username: string };
+  channelId: string;
+  status: "queued" | "replying" | "replied" | "expired";
+  createdAt: string;
+  expiresAt: string;
+};
+
+type InteractionPage = ApiEnvelope<ExternalInteraction[]> & {
+  pagination: { nextSince: string; nextAfter: string | null; hasMore: boolean };
+};
+
+async function pollInteractions(
+  since: string,
+  after?: string | null,
+): Promise<InteractionPage> {
+  const query = new URLSearchParams({ since, limit: "100" });
+  if (after) query.set("after", after);
+  return ringleader<ExternalInteraction[]>(
+    `/v1/interactions?${query}`,
+  ) as Promise<InteractionPage>;
+}
+
+async function reply(interactionId: string, content: string) {
+  return ringleader(`/v1/interactions/${interactionId}/reply`, {
+    method: "POST",
+    body: JSON.stringify({ content, ephemeral: true }),
+  });
+}
+```
+
+Run one non-overlapping poll loop every 2–5 seconds. Process only `queued` rows, commit the local result before marking the ID processed, and reply before `expiresAt`. Persist both `nextSince` and `nextAfter`; the latter disambiguates interactions created in the same millisecond.
+
 ## Recommended backend route
 
 Your frontend should call your own authenticated endpoint. That endpoint checks the signed-in user, builds a fixed or validated Ringleader payload, and calls the client above. Never accept an arbitrary path or arbitrary bearer token from the browser and proxy it to Ringleader.

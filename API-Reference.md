@@ -223,3 +223,246 @@ curl "$RINGLEADER_BASE_URL/v1/tickets?status=open&limit=50" \
 ```
 
 Possible endpoint error: `404 guild_not_available`.
+
+---
+
+## `POST /v1/commands`
+
+Required scope: `commands:write`
+
+Creates and immediately registers a guild-only slash command. The API key owns the command and receives only that command's queued interactions. Built-in Ringleader command names are reserved.
+
+### Request body
+
+```json
+{
+  "name": "meet",
+  "description": "Book a meeting with the team",
+  "permission": "admin",
+  "fields": [
+    {
+      "name": "when",
+      "description": "When should the meeting start?",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "who",
+      "description": "Person to invite",
+      "type": "user",
+      "required": true
+    },
+    {
+      "name": "minutes",
+      "description": "Meeting duration",
+      "type": "number",
+      "min": 5,
+      "max": 480
+    },
+    {
+      "name": "priority",
+      "description": "Meeting priority",
+      "type": "choice",
+      "choices": [
+        "normal",
+        { "name": "Urgent", "value": "urgent" }
+      ]
+    }
+  ]
+}
+```
+
+### Validation
+
+| Field | Rules / default |
+| --- | --- |
+| `name` | 1–32 lowercase letters, numbers, `_`, or `-`; must start with a letter or number |
+| `description` | 1–100 trimmed characters |
+| `permission` | `admin` or `everyone`; defaults to the safer `admin` value. Public commands must explicitly use `everyone` |
+| `fields` | Optional array, maximum 25; field names must be unique |
+| `fields[].name` | Same format as the command name |
+| `fields[].description` | Optional 1–100 characters; a readable description is generated when omitted |
+| `fields[].type` | `text`, `user`, `number`, or `choice` |
+| `fields[].required` | Optional boolean; default `false` |
+| `fields[].choices` | Required only for `choice`; 1–25 strings or `{name,value}` objects, each 1–100 characters |
+| `fields[].min` / `max` | Optional finite numbers, accepted only for `number`; `min` cannot exceed `max` |
+
+`admin` commands are hidden from members without Administrator and are checked again when invoked. Every created command is server-only; the API never creates global or DM commands.
+
+### Response — `201`
+
+```json
+{
+  "data": {
+    "id": "cm...",
+    "name": "meet",
+    "description": "Book a meeting with the team",
+    "permission": "admin",
+    "fields": [],
+    "discordCommandId": "123456789012345678",
+    "createdAt": "2026-08-25T12:00:00.000Z"
+  },
+  "requestId": "70d4bb86-777f-4f0b-8c36-4b731e3d3430"
+}
+```
+
+Endpoint errors include `409 reserved_command_name`, `409 command_already_exists`, and `404 guild_not_available`.
+
+This endpoint is not idempotent. On a client timeout, list commands before attempting another create.
+
+---
+
+## `GET /v1/commands`
+
+Required scope: `commands:write`
+
+Lists the active key's API-created commands. A key cannot view or delete commands owned by another key.
+
+### Response — `200`
+
+```json
+{
+  "data": [
+    {
+      "id": "cm...",
+      "name": "meet",
+      "description": "Book a meeting with the team",
+      "permission": "admin",
+      "fields": [],
+      "discordCommandId": "123456789012345678",
+      "enabled": true,
+      "createdAt": "2026-08-25T12:00:00.000Z",
+      "updatedAt": "2026-08-25T12:00:00.000Z"
+    }
+  ],
+  "requestId": "70d4bb86-777f-4f0b-8c36-4b731e3d3430"
+}
+```
+
+---
+
+## `DELETE /v1/commands/{name}`
+
+Required scope: `commands:write`
+
+Deletes one command owned by the active key from Discord and Ringleader.
+
+### Response — `200`
+
+```json
+{
+  "data": { "name": "meet", "deleted": true },
+  "requestId": "70d4bb86-777f-4f0b-8c36-4b731e3d3430"
+}
+```
+
+Possible endpoint error: `404 command_not_found`.
+
+---
+
+## `GET /v1/interactions`
+
+Required scope: `commands:write`
+
+Polls the persistent queue for commands owned by the active key. Ringleader privately defers each Discord interaction immediately, so the calling service can process it after Discord's three-second acknowledgement window.
+
+### Query parameters
+
+| Parameter | Behavior |
+| --- | --- |
+| `since` | Optional ISO 8601 timestamp or Unix epoch milliseconds; default is 15 minutes ago |
+| `after` | Optional interaction ID returned as `pagination.nextAfter`; use it with `since` to advance safely when multiple events share one timestamp |
+| `limit` | Optional integer 1–100; default 50 |
+
+```bash
+curl "$RINGLEADER_BASE_URL/v1/interactions?since=2026-08-25T12:00:00.000Z&after=123456789012345678&limit=50" \
+  -H "Authorization: Bearer $RINGLEADER_API_KEY"
+```
+
+### Response — `200`
+
+```json
+{
+  "data": [
+    {
+      "id": "123456789012345678",
+      "interactionId": "123456789012345678",
+      "commandName": "meet",
+      "values": {
+        "when": "tomorrow 3pm",
+        "who": "234567890123456789",
+        "minutes": 30
+      },
+      "user": {
+        "id": "345678901234567890",
+        "username": "example_user"
+      },
+      "channelId": "456789012345678901",
+      "status": "queued",
+      "createdAt": "2026-08-25T12:00:01.000Z",
+      "expiresAt": "2026-08-25T12:14:01.000Z",
+      "repliedAt": null
+    }
+  ],
+  "pagination": {
+    "nextSince": "2026-08-25T12:00:01.000Z",
+    "nextAfter": "123456789012345678",
+    "hasMore": false
+  },
+  "requestId": "70d4bb86-777f-4f0b-8c36-4b731e3d3430"
+}
+```
+
+`since` is inclusive to prevent missed events. De-duplicate by interaction `id`, store processed IDs locally, and send both `pagination.nextSince` and `pagination.nextAfter` on the next poll. The ID tie-breaker prevents a full page of events with one timestamp from repeating forever. Poll every 2–5 seconds and reply before `expiresAt`. Queued interactions become `expired` after 14 minutes; replied and expired records are retained for seven days.
+
+Possible endpoint errors include `400 invalid_since`, `400 invalid_after`, and `400 invalid_limit`.
+
+---
+
+## `POST /v1/interactions/{id}/reply`
+
+Required scope: `commands:write`
+
+Completes a queued command with plain text, one embed, or both. Only the key that owns the interaction can reply, and an interaction can be completed successfully once.
+
+### Request body
+
+```json
+{
+  "content": "Meeting booked.",
+  "embed": {
+    "title": "Design review",
+    "description": "Tomorrow at 15:00 for 30 minutes",
+    "color": "#5865F2",
+    "fields": [
+      { "name": "Status", "value": "Confirmed", "inline": true }
+    ],
+    "timestamp": true
+  },
+  "ephemeral": true
+}
+```
+
+`content` is limited to 2,000 characters. The embed uses the same limits as `POST /v1/embeds`. At least one of `content` or `embed` is required. `ephemeral` defaults to `true`. Ringleader disables allowed-mention parsing for all API replies.
+
+An ephemeral response edits the private deferred message. A public response removes that private acknowledgement and posts the completed reply in the command's channel.
+
+### Response — `200`
+
+```json
+{
+  "data": {
+    "id": "123456789012345678",
+    "status": "replied",
+    "ephemeral": true,
+    "messageId": "567890123456789012"
+  },
+  "requestId": "70d4bb86-777f-4f0b-8c36-4b731e3d3430"
+}
+```
+
+Endpoint errors include `404 interaction_not_found`, `409 interaction_replied`, `409 interaction_already_claimed`, `410 interaction_expired`, and `502 discord_reply_failed`.
+
+## API boundary
+
+The custom-command API does not execute supplied code, expose messages or channel history, scrape guild members, use AI, or register global commands. `user` fields return only the Discord ID selected by the caller.

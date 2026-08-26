@@ -1,6 +1,6 @@
 # Ringleader API
 
-Ringleader exposes a small, authenticated HTTP API for trusted website backends and internal services. It can report live bot/server state, deliver Discord embeds, create persistent giveaways, and return safe ticket metadata.
+Ringleader exposes a small, authenticated HTTP API for trusted website backends and internal services. It can report live bot/server state, deliver Discord embeds, create persistent giveaways, return safe ticket metadata, and host guild-only slash commands backed by a persistent polling queue.
 
 > **Production base URL:** `https://ringleader-bot-live.ambitioussand-5a537749.italynorth.azurecontainerapps.io`
 
@@ -26,6 +26,9 @@ curl "https://ringleader-bot-live.ambitioussand-5a537749.italynorth.azurecontain
 | `POST` | `/v1/embeds` | `embeds:write` | Deliver a validated Discord embed |
 | `POST` | `/v1/giveaways` | `giveaways:write` | Create a persistent giveaway |
 | `GET` | `/v1/tickets` | `tickets:read` | Read safe ticket metadata |
+| `POST` / `GET` / `DELETE` | `/v1/commands[/{name}]` | `commands:write` | Create, list, and delete guild commands |
+| `GET` | `/v1/interactions` | `commands:write` | Poll submitted command fields |
+| `POST` | `/v1/interactions/{id}/reply` | `commands:write` | Complete a deferred Discord reply |
 
 API keys are bound to the Discord server where they were created. Do not add `guildId` to API payloads; the authenticated key selects the server.
 
@@ -35,6 +38,7 @@ API keys are bound to the Discord server where they were created. Do not add `gu
 - [[Authentication and Scopes]] — key lifecycle, presets, CORS, and safe storage.
 - [[API Reference]] — exact request and response contracts.
 - [[Integration Examples]] — production-oriented TypeScript examples.
+- [[Website Command Starter]] — the four admin-only starter commands and a local polling workflow.
 - [[Errors and Limits]] — error envelope, validation, timeouts, and rate limits.
 - [[Security Checklist]] — pre-production review.
 - [[Agent Integration Prompt]] — paste a complete implementation brief into a coding agent.

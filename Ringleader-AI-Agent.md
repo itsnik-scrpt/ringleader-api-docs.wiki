@@ -7,10 +7,6 @@ web search, natural conversation, and administrator-confirmed Discord actions.
 
 - Mention the bot, reply to one of its messages, or write `Ringleader, ...` to
   talk to it directly.
-- After a direct question, follow-up messages from the same person continue the
-  same conversation for a short active-session window without requiring another
-  mention. Recent Discord messages include Ringleader's own replies, so it can
-  refer naturally to what it just said.
 - When Conversation presence is enabled, Ringleader may join an interesting
   discussion after a high-confidence relevance check.
 - Third-person discussion of the Ringleader character, lore, art, story, or
@@ -29,24 +25,6 @@ and images, creates a server snapshot, and sends the final Markdown report by
 DM. Retrieved memories are re-authorized against the requester's current
 Discord channel permissions on every answer.
 
-The history crawl and its summaries are durable. If Azure rate-limits a
-summary request, the job keeps all crawl progress and retries automatically.
-
-## Quotas and diagnostics
-
-- Server administrators and the server owner are unlimited by Ringleader's
-  application-level hourly, daily, and daily-token quotas.
-- Ordinary member requests have their own isolated counters, so administrator
-  usage does not consume member allowances.
-- Azure still enforces deployment-level tokens-per-minute and
-  requests-per-minute limits. These are external provider limits, not a bot
-  quota, and reset automatically.
-- Administrators can run `?log`, `?ailog`, or `?aierrors` to see recent AI
-  failures and denials, the model route used, the affected channel, and the
-  current learning-job state. Use `?log 15` to show up to 15 events.
-- Diagnostic output never includes API keys, OAuth secrets, message contents,
-  or database credentials.
-
 ## Discord actions
 
 Use `?agent <instruction>`, `/ai agent`, or directly ask Ringleader as an
@@ -56,5 +34,5 @@ minutes and changes nothing until the same administrator presses **Confirm
 plan**. Permissions and both human and bot role hierarchies are rechecked at
 execution time.
 
-The bot has no public endpoint that exposes Discord history. API integration
-remains guild-only and requires an administrator-issued scoped key.
+See the repository's `docs/ai-agent.md` for the full architecture, privacy
+boundary, cost controls, and operating trade-offs.

@@ -5,6 +5,7 @@
 - [[Authentication and Scopes]]
 - [[API Reference]]
 - [[Integration Examples]]
+- [[Website Command Starter]]
 - [[Errors and Limits]]
 - [[Security Checklist]]
 - [[Agent Integration Prompt]]

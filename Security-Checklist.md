@@ -18,6 +18,10 @@ Complete this review before connecting a production website.
 - [ ] User-supplied channel or role IDs are allowlisted or validated against your application's authorization model.
 - [ ] Request bodies are validated before sending.
 - [ ] Discord message text is treated as untrusted content in your own UI.
+- [ ] API-created command definitions are restricted to trusted administrators.
+- [ ] Queued command values and usernames are validated as untrusted input before local processing.
+- [ ] The polling worker stores its cursor and processed interaction IDs, and only one poll loop runs at a time.
+- [ ] Interaction replies are sent before `expiresAt`; expired work fails closed instead of posting elsewhere.
 
 ## Reliability
 
@@ -37,4 +41,4 @@ If a key may have leaked:
 3. Remove the exposed value from the source or service.
 4. Rotate any logs, caches, or build artifacts that contain it.
 5. Create a replacement with least privilege.
-6. Review server logs for unexpected API-created embeds or giveaways.
+6. Review server logs for unexpected API-created embeds, giveaways, or custom commands.

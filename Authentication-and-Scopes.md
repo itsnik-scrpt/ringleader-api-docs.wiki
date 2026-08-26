@@ -23,8 +23,13 @@ Authorization: Bearer rl_live_REPLACE_ME
 | `tickets:read` | `GET /v1/tickets` |
 | `embeds:write` | `POST /v1/embeds` |
 | `giveaways:write` | `POST /v1/giveaways` |
+| `commands:write` | Create/list/delete API commands, poll their interactions, and reply to them |
 
 Use least privilege. A status widget does not need an embed or giveaway scope. Create separate keys for separate deployments so each integration can be revoked independently.
+
+The **Custom guild commands** key preset grants `status:read` and `commands:write`. The **Full website access** preset grants every current scope. Existing keys do not gain newly introduced scopes automatically; create a replacement key when an integration needs custom-command access.
+
+API-created commands and queued interactions are isolated by key ID. Two keys for the same guild cannot list, delete, poll, or reply to each other's command traffic.
 
 ## Guild binding
 

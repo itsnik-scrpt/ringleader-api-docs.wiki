@@ -17,6 +17,7 @@ Available access presets:
 | Read status and tickets | `status:read`, `tickets:read` |
 | Send embeds | `status:read`, `embeds:write` |
 | Manage giveaways | `status:read`, `giveaways:write` |
+| Custom guild commands | `status:read`, `commands:write` |
 | Full website access | All current scopes |
 
 The key is shown once. If it is lost, revoke it and create another one; the stored SHA-256 hash cannot be reversed to recover the secret.
@@ -56,6 +57,33 @@ curl "$RINGLEADER_BASE_URL/v1/status" \
 ```
 
 Every response includes a `requestId` in both the JSON body and `X-Request-Id` response header. Include it when debugging a failed request.
+
+## Optional: verify the command queue
+
+With a **Custom guild commands** key, create a temporary guild command:
+
+```bash
+curl -X POST "$RINGLEADER_BASE_URL/v1/commands" \
+  -H "Authorization: Bearer $RINGLEADER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"hello-api","description":"Test the local integration","permission":"admin","fields":[{"name":"message","type":"text","required":true}]}'
+```
+
+Run `/hello-api` in Discord, then poll:
+
+```bash
+curl "$RINGLEADER_BASE_URL/v1/interactions?since=2026-08-25T00:00:00.000Z" \
+  -H "Authorization: Bearer $RINGLEADER_API_KEY"
+```
+
+Reply using the returned interaction ID before its `expiresAt` value:
+
+```bash
+curl -X POST "$RINGLEADER_BASE_URL/v1/interactions/INTERACTION_ID/reply" \
+  -H "Authorization: Bearer $RINGLEADER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"content":"The local integration received your command.","ephemeral":true}'
+```
 
 ## 5. Rotate or revoke access
 

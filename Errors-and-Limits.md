@@ -22,14 +22,20 @@ Errors are JSON and always carry a request ID.
 | `400` | `validation_failed` | One or more body fields fail the endpoint schema |
 | `400` | `giveaway_channel_required` | No request or configured default channel exists |
 | `400` | `invalid_duration` | Giveaway duration is outside the supported range |
+| `400` | `invalid_since` / `invalid_after` / `invalid_limit` | Interaction polling query is invalid |
 | `401` | `unauthorized` | Missing, invalid, revoked, or under-scoped bearer key |
 | `403` | `origin_not_allowed` | Browser Origin is not on the server allowlist |
 | `404` | `not_found` | Route does not exist |
 | `404` | `guild_not_available` | Bot cannot access the key's guild |
 | `404` | `channel_not_available` | Channel is invalid, inaccessible, or lacks bot permissions |
+| `404` | `command_not_found` / `interaction_not_found` | Resource is absent or belongs to another API key |
+| `409` | `reserved_command_name` / `command_already_exists` | Command name cannot be created |
+| `409` | `interaction_replied` / `interaction_already_claimed` | Interaction cannot accept another concurrent reply |
+| `410` | `interaction_expired` | Discord's reply token is no longer usable |
 | `413` | `payload_too_large` | Request body exceeds 64 KiB |
 | `429` | `rate_limited` | Per-IP request budget is exhausted |
 | `500` | `internal_error` | Unexpected server failure |
+| `502` | `discord_reply_failed` | Discord rejected or failed the proxied interaction reply |
 | `503` | — | `/health` reports `starting` |
 
 ## Rate limiting
@@ -54,7 +60,8 @@ Safe default:
 
 - Retry `GET` requests on network errors, `429`, and transient `5xx`, with exponential backoff and jitter.
 - Respect `Retry-After` on `429`.
-- Do not automatically retry `POST /v1/embeds` or `POST /v1/giveaways`; the first request may have succeeded even if the response was lost.
+- Do not automatically retry create/send endpoints; the first request may have succeeded even if the response was lost. List commands after an uncertain `POST /v1/commands` result.
+- A failed interaction reply is reset to `queued` when its token is still valid. Retry it with the same interaction ID using bounded backoff; a successful reply is final.
 - Use a short client timeout, surface a stable error to the caller, and log `requestId` when available.
 
 ## Debug checklist
